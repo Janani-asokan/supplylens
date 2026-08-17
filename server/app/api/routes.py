@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.models.schemas import AlternativeSupplier, DashboardResponse, HealthResponse, ImpactAnalysisResponse
+from app.models.schemas import AlternativeSupplier, DashboardResponse, HealthResponse, ImpactAnalysisResponse, NetworkResponse, ScenarioResponse, ScenarioSupplier
 from app.services.supply_chain import SupplyChainService
 
 router = APIRouter()
@@ -48,3 +48,22 @@ async def alternatives(
     limit: Annotated[int, Query(ge=1, le=25)] = 10,
 ) -> list[AlternativeSupplier]:
     return await service.alternatives(product_id, min_reliability, limit)
+
+
+@router.get("/network", response_model=NetworkResponse, tags=["supply-chain"])
+async def network(service: Service, limit: Annotated[int, Query(ge=1, le=500)] = 250) -> NetworkResponse:
+    return await service.network(limit)
+
+
+@router.get("/scenarios/suppliers", response_model=list[ScenarioSupplier], tags=["scenarios"])
+async def scenario_suppliers(service: Service) -> list[ScenarioSupplier]:
+    return await service.scenario_suppliers()
+
+
+@router.get("/scenarios/supplier-disruption", response_model=ScenarioResponse, tags=["scenarios"])
+async def supplier_disruption(
+    service: Service,
+    supplier_id: Annotated[str, Query(min_length=1, max_length=100)],
+    min_reliability: Annotated[float, Query(ge=0, le=100)] = 80,
+) -> ScenarioResponse:
+    return await service.supplier_disruption(supplier_id, min_reliability)

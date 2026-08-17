@@ -2,6 +2,8 @@
 
 SupplyLens is a graph-powered supply-chain resilience application. It helps operations teams see the hidden suppliers, materials, facilities, and disruption risks behind each product - then discover qualified alternatives before a disruption becomes a shortage.
 
+The application includes three complete workflows: a portfolio risk overview, a filterable whole-network explorer, and a supplier-outage scenario lab that calculates downstream product impact and qualified mitigation coverage directly from graph traversals.
+
 ![SupplyLens dashboard](docs/screenshots/dashboard.png)
 
 ![Product impact analysis](docs/screenshots/product-impact.png)
@@ -31,6 +33,8 @@ Each node has a stable `id` and relevant business properties. Relationships are 
 - **Portfolio exposure:** traverses `Product -> Material/Facility -> Risk` to count indirect exposure and derive a product-level severity.
 - **Impact analysis:** follows multiple two-hop and three-hop paths from a selected product to upstream suppliers and risks, returning the path used to explain every result.
 - **Alternative sourcing:** finds suppliers connected to the same required materials, excludes direct assembly relationships, and ranks candidates by reliability and lead time. This variable network query is awkward to maintain with recursive relational joins.
+- **Network exploration:** projects all typed business relationships into a single explainable topology that users can filter by entity class.
+- **Supplier disruption simulation:** removes a selected supplier conceptually, traverses material and facility dependencies, and measures alternative coverage at a user-selected reliability threshold.
 
 The complete, parameterized queries live in [`server/app/db/queries.py`](server/app/db/queries.py).
 

@@ -10,4 +10,7 @@ export interface Graph { nodes: GraphNode[]; edges: GraphEdge[] }
 export interface Supplier { id: string; name: string; country: string; tier: number; exposure_path: string[]; risk_level: RiskLevel }
 export interface Impact { product: Product; suppliers: Supplier[]; materials: string[]; risks: Risk[]; graph: Graph }
 export interface Alternative { id: string; name: string; country: string; material: string; reliability_score: number; lead_time_days: number; current_products: number }
-
+export interface NetworkOverview { graph: Graph; node_counts: Record<string, number> }
+export interface ScenarioSupplier { id: string; name: string; country: string; tier: number }
+export interface ScenarioProduct { id: string; name: string; sku: string; dependency: string; alternative_count: number }
+export interface ScenarioResult { supplier: ScenarioSupplier; affected_products: ScenarioProduct[]; total_affected: number; coverage_percent: number; severity: RiskLevel }

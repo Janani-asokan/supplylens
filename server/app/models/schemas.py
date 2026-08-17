@@ -87,3 +87,30 @@ class AlternativeSupplier(BaseModel):
     lead_time_days: int
     current_products: int
 
+
+class NetworkResponse(BaseModel):
+    graph: GraphResponse
+    node_counts: dict[str, int]
+
+
+class ScenarioSupplier(BaseModel):
+    id: str
+    name: str
+    country: str
+    tier: int
+
+
+class ScenarioProduct(BaseModel):
+    id: str
+    name: str
+    sku: str
+    dependency: str
+    alternative_count: int
+
+
+class ScenarioResponse(BaseModel):
+    supplier: ScenarioSupplier
+    affected_products: list[ScenarioProduct]
+    total_affected: int
+    coverage_percent: float = Field(ge=0, le=100)
+    severity: RiskLevel

@@ -40,3 +40,15 @@ class SupplyChainRepository:
             queries.ALTERNATIVE_SUPPLIERS,
             {"product_id": product_id, "min_reliability": min_reliability, "limit": limit},
         )
+
+    async def network(self, limit: int) -> list[dict]:
+        return await self._execute(queries.NETWORK_OVERVIEW, {"limit": limit})
+
+    async def scenario_suppliers(self) -> list[dict]:
+        return await self._execute(queries.SCENARIO_SUPPLIERS)
+
+    async def supplier_disruption(self, supplier_id: str, min_reliability: float) -> list[dict]:
+        return await self._execute(
+            queries.SUPPLIER_DISRUPTION,
+            {"supplier_id": supplier_id, "min_reliability": min_reliability},
+        )

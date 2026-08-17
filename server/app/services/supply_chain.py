@@ -2,6 +2,7 @@ import asyncio
 import time
 from typing import Any
 
+from app.core.errors import ResourceNotFoundError
 from app.models.schemas import (
     AlternativeSupplier,
     DashboardResponse,
@@ -13,6 +14,10 @@ from app.models.schemas import (
     ProductSummary,
     RiskSummary,
     SummaryMetric,
+    NetworkResponse,
+    ScenarioProduct,
+    ScenarioResponse,
+    ScenarioSupplier,
 )
 
 
@@ -93,6 +98,37 @@ class SupplyChainService:
     async def alternatives(self, product_id: str, min_reliability: float, limit: int) -> list[AlternativeSupplier]:
         rows = await self._repository.alternatives(product_id, min_reliability, limit)
         return [AlternativeSupplier(**row) for row in rows]
+
+    async def network(self, limit: int = 250) -> NetworkResponse:
+        rows = await self._repository.network(limit)
+        nodes: dict[str, GraphNode] = {}
+        edges: list[GraphEdge] = []
+        type_map = {"Product": "product", "Supplier": "supplier", "Facility": "facility", "Material": "material", "Risk": "risk"}
+        for row in rows:
+            for key, type_key in (("a", "a_type"), ("b", "b_type")):
+                item = _props(row[key])
+                node_type = type_map[row[type_key]]
+                meta = item.get("country") or item.get("category") or item.get("region") or item.get("city") or ""
+                nodes[item["id"]] = GraphNode(id=item["id"], label=item.get("name", item["id"]), type=node_type, meta=meta, risk_level=item.get("risk_level") or item.get("severity"))
+            edges.append(GraphEdge(source=row["a"]["id"], target=row["b"]["id"], relationship=row["relationship"].replace("_", " ").lower()))
+        counts: dict[str, int] = {}
+        for node in nodes.values():
+            counts[node.type] = counts.get(node.type, 0) + 1
+        return NetworkResponse(graph=GraphResponse(nodes=list(nodes.values()), edges=edges), node_counts=counts)
+
+    async def scenario_suppliers(self) -> list[ScenarioSupplier]:
+        return [ScenarioSupplier(**row) for row in await self._repository.scenario_suppliers()]
+
+    async def supplier_disruption(self, supplier_id: str, min_reliability: float) -> ScenarioResponse:
+        rows = await self._repository.supplier_disruption(supplier_id, min_reliability)
+        if not rows:
+            raise ResourceNotFoundError(f"Supplier '{supplier_id}' was not found.")
+        supplier = _props(rows[0]["s"])
+        products = [ScenarioProduct(id=row["product"]["id"], name=row["product"]["name"], sku=row["product"]["sku"], dependency=row["dependency"], alternative_count=row["alternative_count"]) for row in rows if row.get("product")]
+        covered = sum(1 for product in products if product.alternative_count > 0)
+        coverage = round(covered / len(products) * 100, 1) if products else 100.0
+        severity = "critical" if len(products) >= 3 and coverage < 75 else "high" if len(products) >= 2 or coverage < 100 else "medium" if products else "low"
+        return ScenarioResponse(supplier=ScenarioSupplier(**supplier), affected_products=products, total_affected=len(products), coverage_percent=coverage, severity=severity)
 
     @staticmethod
     def _build_graph(product: dict, suppliers: list[ImpactedSupplier], materials: list[str], risks: list[RiskSummary]) -> GraphResponse:

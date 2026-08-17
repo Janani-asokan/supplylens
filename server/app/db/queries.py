@@ -63,3 +63,33 @@ RETURN s.id AS id, s.name AS name, s.country AS country, m.name AS material,
 ORDER BY reliability_score DESC, lead_time_days ASC
 LIMIT $limit
 """
+
+NETWORK_OVERVIEW = """
+MATCH (a)-[r]->(b)
+WHERE any(label IN labels(a) WHERE label IN ['Product','Supplier','Facility','Material','Risk'])
+  AND any(label IN labels(b) WHERE label IN ['Product','Supplier','Facility','Material','Risk'])
+RETURN a, labels(a)[0] AS a_type, type(r) AS relationship, b, labels(b)[0] AS b_type
+ORDER BY a_type, a.id, b_type, b.id
+LIMIT $limit
+"""
+
+SCENARIO_SUPPLIERS = """
+MATCH (s:Supplier)
+RETURN s.id AS id, s.name AS name, s.country AS country, coalesce(s.tier, 1) AS tier
+ORDER BY s.name
+"""
+
+SUPPLIER_DISRUPTION = """
+MATCH (s:Supplier {id: $supplier_id})
+OPTIONAL MATCH (s)-[:SUPPLIES]->(m:Material)<-[:REQUIRES]-(materialProduct:Product)
+OPTIONAL MATCH (s)-[:OPERATES]->(f:Facility)<-[:ASSEMBLED_AT]-(facilityProduct:Product)
+WITH s, collect(DISTINCT {p: materialProduct, dependency: m.name}) +
+        collect(DISTINCT {p: facilityProduct, dependency: f.name}) AS raw
+UNWIND CASE WHEN raw = [] THEN [{p: null, dependency: null}] ELSE raw END AS impact
+WITH s, impact.p AS product, impact.dependency AS dependency
+OPTIONAL MATCH (alternative:Supplier)-[:SUPPLIES]->(shared:Material)<-[:REQUIRES]-(product)
+WHERE alternative <> s AND coalesce(alternative.reliability_score, 0) >= $min_reliability
+RETURN s, product, dependency,
+       count(DISTINCT alternative) AS alternative_count
+ORDER BY product.name
+"""

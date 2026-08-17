@@ -1,4 +1,4 @@
-import type { Alternative, Dashboard, Impact } from '../types'
+import type { Alternative, Dashboard, Impact, NetworkOverview, ScenarioResult, ScenarioSupplier } from '../types'
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000/api/v1'
 
@@ -24,5 +24,7 @@ export const api = {
   dashboard: (signal?: AbortSignal) => request<Dashboard>('/dashboard', signal),
   impact: (productId: string, signal?: AbortSignal) => request<Impact>(`/products/${encodeURIComponent(productId)}/impact`, signal),
   alternatives: (productId: string, signal?: AbortSignal) => request<Alternative[]>(`/products/${encodeURIComponent(productId)}/alternatives`, signal),
+  network: (signal?: AbortSignal) => request<NetworkOverview>('/network', signal),
+  scenarioSuppliers: (signal?: AbortSignal) => request<ScenarioSupplier[]>('/scenarios/suppliers', signal),
+  supplierDisruption: (supplierId: string, minReliability: number, signal?: AbortSignal) => request<ScenarioResult>(`/scenarios/supplier-disruption?supplier_id=${encodeURIComponent(supplierId)}&min_reliability=${minReliability}`, signal),
 }
-
