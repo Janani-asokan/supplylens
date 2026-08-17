@@ -1,0 +1,28 @@
+import type { Alternative, Dashboard, Impact } from '../types'
+
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000/api/v1'
+
+export class ApiError extends Error {
+  constructor(message: string, public status?: number) { super(message) }
+}
+
+async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
+  try {
+    const response = await fetch(`${API_URL}${path}`, { signal, headers: { Accept: 'application/json' } })
+    if (!response.ok) {
+      const body = await response.json().catch(() => null) as { message?: string } | null
+      throw new ApiError(body?.message ?? 'We could not load this data. Please try again.', response.status)
+    }
+    return response.json() as Promise<T>
+  } catch (error) {
+    if (error instanceof ApiError || (error instanceof DOMException && error.name === 'AbortError')) throw error
+    throw new ApiError('SupplyLens cannot reach the data service. Check the connection and try again.')
+  }
+}
+
+export const api = {
+  dashboard: (signal?: AbortSignal) => request<Dashboard>('/dashboard', signal),
+  impact: (productId: string, signal?: AbortSignal) => request<Impact>(`/products/${encodeURIComponent(productId)}/impact`, signal),
+  alternatives: (productId: string, signal?: AbortSignal) => request<Alternative[]>(`/products/${encodeURIComponent(productId)}/alternatives`, signal),
+}
+

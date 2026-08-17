@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+.env
+**/__pycache__
+**/*.pyc
+client/node_modules
+client/dist
+docs
+tmp
+*.log
+
