@@ -15,6 +15,7 @@ def production_settings() -> Settings:
         allowed_hosts="testserver",
         basic_auth_username="reviewer",
         basic_auth_password="strong-reviewer-secret",
+        basic_auth_enabled=True,
     )
 
 

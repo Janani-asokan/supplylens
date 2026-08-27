@@ -1,5 +1,4 @@
 import type { Alternative, Dashboard, Impact, NetworkOverview, ScenarioResult, ScenarioSupplier } from '../types'
-import { getAuthorizationHeader } from '../auth'
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000/api/v1'
 
@@ -9,15 +8,11 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
   try {
-    const authorization = getAuthorizationHeader()
     const headers: HeadersInit = { Accept: 'application/json' }
-    if (authorization) headers.Authorization = authorization
     const response = await fetch(`${API_URL}${path}`, { signal, headers })
     if (!response.ok) {
       const body = await response.json().catch(() => null) as { message?: string } | null
-      const fallback = response.status === 401
-        ? 'Your reviewer session is missing or expired. Please sign in again.'
-        : 'We could not load this data. Please try again.'
+      const fallback = 'We could not load this data. Please try again.'
       throw new ApiError(body?.message ?? fallback, response.status)
     }
     return response.json() as Promise<T>

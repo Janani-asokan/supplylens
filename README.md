@@ -92,7 +92,7 @@ Open `http://localhost:5173`. API documentation is available at `http://localhos
 
 ## Production deployment
 
-The root `Dockerfile` builds the frontend and serves it with the API as a non-root user. Production mode fails closed unless TLS database connectivity and reviewer access credentials are configured. Set these hosting secrets:
+The root `Dockerfile` builds the frontend and serves it with the API as a non-root user. The hosted demo is public by default, while production still requires encrypted database connectivity and explicit host configuration. Set these hosting secrets:
 
 ```env
 APP_ENV=production
@@ -101,11 +101,10 @@ NEO4J_USERNAME=cognodb
 NEO4J_PASSWORD=<rotated-database-password>
 CORS_ORIGINS=https://supplylens.example.com
 ALLOWED_HOSTS=supplylens.example.com
-BASIC_AUTH_USERNAME=reviewer
-BASIC_AUTH_PASSWORD=<long-random-password>
+BASIC_AUTH_ENABLED=false
 ```
 
-The browser will display a standard sign-in prompt. Share the reviewer credentials separately from the repository. Build and run with:
+To protect a private deployment, set `BASIC_AUTH_ENABLED=true` and provide both `BASIC_AUTH_USERNAME` and `BASIC_AUTH_PASSWORD`. Build and run with:
 
 ```bash
 docker build -t supplylens .
@@ -129,7 +128,7 @@ The repository also includes a Vercel Python ASGI entry point and Vite routing c
 
 ### Built-in production safeguards
 
-- HTTP Basic access control is mandatory in production; secrets are compared in constant time.
+- Optional HTTP Basic access control can protect private deployments; secrets are compared in constant time when enabled.
 - API requests are rate-limited per client, with `429` and `Retry-After` responses.
 - Every graph query has a server-side timeout and all values remain parameterized.
 - Portfolio results use validated, bounded pagination parameters to prevent unbounded reads.

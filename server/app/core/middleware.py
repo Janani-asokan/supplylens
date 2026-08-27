@@ -26,7 +26,11 @@ class ProductionSecurityMiddleware(BaseHTTPMiddleware):
         request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))[:128]
         started = time.perf_counter()
 
-        if self._settings.is_production and request.url.path != f"{self._settings.api_prefix}/health":
+        if (
+            self._settings.is_production
+            and self._settings.basic_auth_enabled
+            and request.url.path != f"{self._settings.api_prefix}/health"
+        ):
             unauthorized = self._check_basic_auth(request)
             if unauthorized:
                 unauthorized.headers["X-Request-ID"] = request_id

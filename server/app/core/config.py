@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
     basic_auth_username: str = ""
     basic_auth_password: str = ""
+    basic_auth_enabled: bool = False
 
     @property
     def is_production(self) -> bool:
@@ -49,7 +50,7 @@ class Settings(BaseSettings):
             raise ValueError("Production NEO4J_URI must use encrypted bolt+s://.")
         if not self.neo4j_password:
             raise ValueError("NEO4J_PASSWORD is required in production.")
-        if not self.basic_auth_username or not self.basic_auth_password:
+        if self.basic_auth_enabled and (not self.basic_auth_username or not self.basic_auth_password):
             raise ValueError("BASIC_AUTH_USERNAME and BASIC_AUTH_PASSWORD are required in production.")
         if "*" in self.cors_origins:
             raise ValueError("Wildcard CORS origins are not permitted in production.")
